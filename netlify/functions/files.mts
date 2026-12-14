@@ -12,7 +12,7 @@
 import { readFile } from "node:fs/promises";
 import { join, extname } from "node:path";
 import { getStore } from "@netlify/blobs";
-import { argFiles, flattenArgFiles, parseArgPhase, type ArgFileItem } from "../../src/data/arg";
+import { argFiles, flattenArgFiles, parseArgPhase, tapes, ARG_FINAL_LEVEL, type ArgFileItem } from "../../src/data/arg";
 
 const CONTENT_TYPES: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
@@ -43,7 +43,14 @@ const json = (body: unknown, status = 200) =>
  * The phase you've set in Netlify (ARG_PHASE). Before launch (empty/off) the
  * tape pages still show the phase-1 files, so treat "off" as phase 1 here.
  */
-const currentPhase = () => Math.max(1, parseArgPhase(process.env.ARG_PHASE));
+async function currentPhase() {
+  const phase = Math.max(1, parseArgPhase(process.env.ARG_PHASE));
+  if (phase < tapes.length) return Math.min(phase, tapes.length);
+  // On the final phase, the case-closed file opens once the final tape is solved.
+  const finalTape = tapes[tapes.length - 1];
+  const solved = await getStore({ name: "arg-solves", consistency: "strong" }).get(finalTape.slug);
+  return solved ? ARG_FINAL_LEVEL : tapes.length;
+}
 
 /** Redacts anything still locked: no name, no filename — just its type and the phase that opens it. */
 function describe(items: ArgFileItem[], phase: number, parentLocked = false, parentPhase = 1): unknown[] {
@@ -78,7 +85,7 @@ async function loadContents(file: string): Promise<ArrayBuffer | null> {
 export default async (req: Request) => {
   if (req.method !== "GET" && req.method !== "HEAD") return json({ error: "method_not_allowed" }, 405);
 
-  const phase = currentPhase();
+  const phase = await currentPhase();
   // Read the filename from the path directly (more reliable than route params with two paths).
   let requested = "";
   try {

@@ -61,6 +61,12 @@ export const tapes: Tape[] = [
   },
 ];
 
+/**
+ * Files at this level unlock only once ARG_PHASE is on the final phase AND the
+ * final tape has been solved — the case-closed file.
+ */
+export const ARG_FINAL_LEVEL = tapes.length + 1;
+
 // ── Recovered files (bottom of every tape page) ─────────────
 //
 // File CONTENTS never go in this repo (it's public). Put the real files in the
@@ -127,6 +133,8 @@ export const argFiles: ArgFileItem[] = [
   { kind: "file", name: "NJ-0477-959", file: "NJ-0477-959.txt", phase: 3, attachments: ["attachments/NJ-0477-959-a.webp"] },
   { kind: "file", name: "NJ-0506-109", file: "NJ-0506-109.txt", phase: 3 },
   transmission("109", 3),
+  // After the final tape is solved (not set by ARG_PHASE — see ARG_FINAL_LEVEL)
+  { kind: "file", name: "NJ-0506-312", file: "NJ-0506-312.txt", phase: ARG_FINAL_LEVEL },
 ];
 
 /**

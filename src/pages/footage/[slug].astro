@@ -399,6 +399,8 @@ const marking = "TOP SECRET // ORCON // NOFORN";
 
     setMode("solved");
     setStatic(0.05);
+    // Solving can unseal new files (the final tape's case-closed file).
+    if (fromGuess) loadFiles();
 
     if (state.firstSolve) {
       sendNotify({
