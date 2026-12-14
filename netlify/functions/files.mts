@@ -1,7 +1,7 @@
 // "Recovered files" for the ARG tape pages.
 //
 //   GET /api/files          → the file list; locked items come back redacted
-//   GET /api/files/:file    → the file itself, only once ARG_PHASE reaches its phase
+//   GET /api/files/<file>   → the file itself, only once ARG_PHASE reaches its phase
 //   GET /api/files/:file?download → the whole file as a download, under its display name
 //
 // Contents live in the Netlify Blobs store `arg-files` (uploaded with
@@ -153,4 +153,4 @@ export default async (req: Request) => {
   return new Response(req.method === "HEAD" ? null : data, { headers: { ...headers, "Content-Length": String(size) } });
 };
 
-export const config = { path: ["/api/files", "/api/files/:file"] };
+export const config = { path: ["/api/files", "/api/files/*"] };
