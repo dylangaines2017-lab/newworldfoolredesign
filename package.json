@@ -13,7 +13,9 @@
     "images": "node scripts/optimize-images.mjs",
     "dev:netlify": "npx -y netlify-cli dev",
     "arg:reset-local": "rm -rf .netlify/blobs-serve",
-    "arg:upload": "node scripts/arg-upload.mjs"
+    "arg:upload": "node scripts/arg-upload.mjs",
+    "youtube:auth": "node scripts/youtube-auth.mjs",
+    "youtube:test": "node scripts/youtube-test.mjs"
   },
   "dependencies": {
     "@netlify/blobs": "^10.7.13",

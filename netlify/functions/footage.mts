@@ -9,6 +9,26 @@
 import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { tapes, ARG_TIMER_MS, normalizeArgPassword, filmUrlEnv, isTapeOpen, currentArgPhase } from "../../src/data/arg";
+import { publishYoutubeVideo } from "../lib/youtube.mjs";
+
+// Optional: a YouTube video (id or link) to make public when the final tape is first solved.
+const PUBLISH_ENV = "ARG_YOUTUBE_PUBLISH_ON_FINAL";
+
+/** Makes the configured video public; never throws, never takes more than ~10s. */
+async function publishOnFinalSolve(): Promise<string> {
+  const video = process.env[PUBLISH_ENV];
+  if (!video) return "not configured";
+  try {
+    const result = await Promise.race([
+      publishYoutubeVideo(video, process.env),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error("timed out")), 10_000)),
+    ]);
+    return result;
+  } catch (err) {
+    console.error("YouTube publish failed:", err);
+    return `FAILED (${err instanceof Error ? err.message : "unknown"}) — make it public by hand`;
+  }
+}
 
 interface SolveRecord {
   solvedAt: number;
@@ -76,7 +96,12 @@ export default async (req: Request, context: { params: Record<string, string> })
   // onlyIfNew makes "first solve" atomic: exactly one request ever gets modified=true.
   const record: SolveRecord = { solvedAt: Date.now() };
   const { modified } = await store.setJSON(tape.slug, record, { onlyIfNew: true });
-  return respond(modified ? record : await store.get(tape.slug, { type: "json" }), { firstSolve: modified });
+  if (!modified) return respond(await store.get(tape.slug, { type: "json" }), { firstSolve: false });
+
+  // Only the single first solve of the final tape flips the video public (and reports how it went in the solve email).
+  const isFinal = tape.number === tapes.length;
+  const youtube = isFinal && process.env[PUBLISH_ENV] ? await publishOnFinalSolve() : undefined;
+  return respond(record, { firstSolve: true, ...(youtube ? { youtube } : {}) });
 };
 
 export const config = { path: "/api/footage/:slug" };

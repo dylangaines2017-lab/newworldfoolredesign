@@ -175,6 +175,7 @@ const marking = "TOP SECRET // ORCON // NOFORN";
     relocatedTo?: { slug: string; number: number } | null;
     now: number;
     firstSolve?: boolean;
+    youtube?: string;
   }
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -412,6 +413,7 @@ const marking = "TOP SECRET // ORCON // NOFORN";
         password_entered: state.password ?? "",
         solved_at: new Date(state.solvedAt ?? Date.now()).toString(),
         ...(clock ? { timer_ends: new Date(state.endsAt ?? 0).toString() } : {}),
+        ...(state.youtube ? { youtube_video_public: state.youtube } : {}),
       });
     }
   }
