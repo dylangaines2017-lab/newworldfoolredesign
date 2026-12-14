@@ -31,3 +31,6 @@ pnpm-debug.log*
 
 # ARG file contents (uploaded to Netlify Blobs, never committed — repo is public)
 arg-files/
+
+# Private credentials (never commit)
+*.local.json

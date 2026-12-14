@@ -1,0 +1,148 @@
+---
+import Layout from "../layouts/Layout.astro";
+
+const updated = "December 13, 2026";
+const contactEmail = "newworldfoolproductions@gmail.com";
+---
+
+<Layout title="Privacy Policy — New World Fool Productions" description="How New World Fool Productions handles information on this website." noSnap>
+  <article class="policy">
+    <span class="label">Legal</span>
+    <h1>Privacy <em>Policy</em></h1>
+    <p class="updated">Last updated {updated}</p>
+
+    <p>
+      New World Fool Productions ("we", "us") runs newworldfoolproductions.com. We keep this site simple:
+      no accounts, no ads, no analytics or tracking scripts of our own, and we never sell information.
+      This page explains what little information is involved when you use the site.
+    </p>
+
+    <h2>Information you send us</h2>
+    <p>
+      <strong>Contact form.</strong> When you use the form on our Contact page, the name, email address and
+      message you enter are delivered to our inbox through <a href="https://formsubmit.co" target="_blank" rel="noopener noreferrer">FormSubmit</a>.
+      We use them only to reply to you, and we don't add you to any mailing list.
+    </p>
+    <p>
+      <strong>Interactive pages.</strong> Some pages (our recovered-footage pages) accept a code. A code you enter is checked
+      by our server and isn't linked to your identity. When a code is first solved, we record the time it was solved
+      so every visitor sees the same result, and we send ourselves a notification email through FormSubmit containing the
+      page, the code and the time — nothing that identifies you.
+    </p>
+
+    <h2>Information stored in your browser</h2>
+    <p>
+      We set one small cookie, <code>nwf_home</code>, only if you choose "Go to homepage" from one of our interactive pages;
+      it lets you browse the normal site for the rest of your visit. Those pages may also keep a temporary note in your
+      browser's local storage so a notification can be retried if your connection drops. Neither is used to track you.
+    </p>
+
+    <h2>Services that help run the site</h2>
+    <p>Loading our pages involves a few third parties, each with its own privacy policy:</p>
+    <ul>
+      <li><strong>Netlify</strong> hosts the site and <strong>Cloudflare</strong> delivers it. Like any web host, they process standard request data such as your IP address and browser type to serve pages and keep the site secure.</li>
+      <li><strong>Google Fonts</strong> provides our typefaces, so your browser requests them from Google's servers.</li>
+      <li><strong>Vimeo</strong> and <strong>YouTube</strong> play the videos embedded on our pages. When an embedded video loads, these services may set their own cookies and collect viewing data under their policies.</li>
+      <li><strong>FormSubmit</strong> delivers contact-form messages and notifications to our email.</li>
+    </ul>
+    <p>
+      Links to our Instagram, TikTok and YouTube accounts take you to those platforms, where their policies apply.
+    </p>
+
+    <h2>Our YouTube connection</h2>
+    <p>
+      This site uses YouTube API Services, under the
+      <a href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">YouTube Terms of Service</a>, to manage videos on
+      <em>our own</em> YouTube channel — for example, changing one of our videos from unlisted to public when part of an
+      interactive experience is completed. It does not ask visitors to sign in with Google and does not access, collect or
+      store any visitor's Google or YouTube data. Our use of information received from Google APIs follows the
+      <a href="https://developers.google.com/terms/api-services-user-data-policy" target="_blank" rel="noopener noreferrer">Google API Services User Data Policy</a>,
+      including its Limited Use requirements. See also the
+      <a href="https://policies.google.com/privacy" target="_blank" rel="noopener noreferrer">Google Privacy Policy</a>.
+      We can revoke this connection at any time from our Google account's security settings.
+    </p>
+
+    <h2>How long we keep information</h2>
+    <p>
+      Contact messages stay in our email for as long as they're useful for the conversation. Solve times for our interactive
+      pages are kept for the life of the project. You can ask us to delete any message you sent at any time.
+    </p>
+
+    <h2>Children</h2>
+    <p>This site isn't directed at children under 13, and we don't knowingly collect information from them.</p>
+
+    <h2>Changes</h2>
+    <p>If we change this policy, we'll update it here and change the date at the top.</p>
+
+    <h2>Contact</h2>
+    <p>Questions or requests about your information: <a href={`mailto:${contactEmail}`}>{contactEmail}</a>.</p>
+  </article>
+</Layout>
+
+<style>
+  .policy {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 9rem 2.5rem 6rem;
+    color: rgba(240, 236, 224, 0.75);
+    font-weight: 300;
+    line-height: 1.75;
+    font-size: 1.05rem;
+  }
+
+  .label {
+    display: block;
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.75rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: #C8A96E;
+    margin-bottom: 1.5rem;
+  }
+
+  h1 {
+    font-family: "Instrument Serif", serif;
+    font-size: clamp(3.5rem, 9vw, 6.5rem);
+    font-weight: 400;
+    line-height: 0.9;
+    color: #F0ECE0;
+    margin-bottom: 1rem;
+  }
+
+  h1 em {
+    font-style: italic;
+    background: linear-gradient(to right, #C8A96E, #F0D98A, #C8A96E);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .updated {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.06em;
+    color: rgba(240, 236, 224, 0.45);
+    margin-bottom: 3rem;
+  }
+
+  h2 {
+    font-family: "Instrument Serif", serif;
+    font-size: 2rem;
+    font-weight: 400;
+    color: #F0ECE0;
+    margin: 3rem 0 1rem;
+  }
+
+  p, ul { margin-bottom: 1.25rem; }
+  ul { padding-left: 1.25rem; }
+  li { margin-bottom: 0.6rem; }
+  strong { color: #F0ECE0; font-weight: 500; }
+  code { font-family: "JetBrains Mono", monospace; font-size: 0.9em; color: #C8A96E; }
+
+  a {
+    color: #C8A96E;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+  a:hover { color: #F0D98A; }
+</style>
