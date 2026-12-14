@@ -8,7 +8,7 @@
 
 import { timingSafeEqual } from "node:crypto";
 import { getStore } from "@netlify/blobs";
-import { tapes, ARG_TIMER_MS, normalizeArgPassword, filmUrlEnv, isTapeOpen, parseArgPhase } from "../../src/data/arg";
+import { tapes, ARG_TIMER_MS, normalizeArgPassword, filmUrlEnv, isTapeOpen, currentArgPhase } from "../../src/data/arg";
 
 interface SolveRecord {
   solvedAt: number;
@@ -29,7 +29,7 @@ function sameText(a: string, b: string) {
 export default async (req: Request, context: { params: Record<string, string> }) => {
   const tape = tapes.find((t) => t.slug === context.params.slug);
   // Tapes for phases you haven't reached yet don't exist as far as visitors can tell.
-  const phase = parseArgPhase(process.env.ARG_PHASE);
+  const phase = currentArgPhase((name) => process.env[name]);
   if (!tape || !isTapeOpen(tape.number, phase)) return json({ error: "not_found" }, 404);
 
   // Once the ARG has moved past this tape, point visitors at the current one.

@@ -165,3 +165,23 @@ export function parseArgPhase(value: string | undefined): number {
   const n = Number(value);
   return Number.isInteger(n) && n > 0 ? n : 0;
 }
+
+/**
+ * Optional scheduled starts: ARG_PHASE_1_AT, ARG_PHASE_2_AT, ARG_PHASE_3_AT,
+ * each a date-time with its time zone, e.g. "2026-12-14T13:30:00-05:00".
+ * Once that moment passes the phase switches on by itself — no redeploy.
+ */
+export const phaseStartEnv = (phase: number) => `ARG_PHASE_${phase}_AT`;
+
+/**
+ * The live phase: the higher of ARG_PHASE and any scheduled phase whose start
+ * time has passed. `get` reads an environment variable.
+ */
+export function currentArgPhase(get: (name: string) => string | undefined, now = Date.now()): number {
+  let phase = parseArgPhase(get("ARG_PHASE"));
+  for (const tape of tapes) {
+    const startsAt = Date.parse(get(phaseStartEnv(tape.number))?.trim() ?? "");
+    if (!Number.isNaN(startsAt) && now >= startsAt) phase = Math.max(phase, tape.number);
+  }
+  return phase;
+}

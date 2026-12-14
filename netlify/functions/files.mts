@@ -12,7 +12,7 @@
 import { readFile } from "node:fs/promises";
 import { join, extname } from "node:path";
 import { getStore } from "@netlify/blobs";
-import { argFiles, flattenArgFiles, parseArgPhase, tapes, ARG_FINAL_LEVEL, type ArgFileItem } from "../../src/data/arg";
+import { argFiles, flattenArgFiles, currentArgPhase, tapes, ARG_FINAL_LEVEL, type ArgFileItem } from "../../src/data/arg";
 
 const CONTENT_TYPES: Record<string, string> = {
   ".txt": "text/plain; charset=utf-8",
@@ -44,7 +44,7 @@ const json = (body: unknown, status = 200) =>
  * tape pages still show the phase-1 files, so treat "off" as phase 1 here.
  */
 async function currentPhase() {
-  const phase = Math.max(1, parseArgPhase(process.env.ARG_PHASE));
+  const phase = Math.max(1, currentArgPhase((name) => process.env[name]));
   if (phase < tapes.length) return Math.min(phase, tapes.length);
   // On the final phase, the case-closed file opens once the final tape is solved.
   const finalTape = tapes[tapes.length - 1];

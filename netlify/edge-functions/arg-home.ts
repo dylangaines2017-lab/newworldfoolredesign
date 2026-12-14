@@ -2,7 +2,8 @@
 //
 // Set the Netlify environment variable ARG_PHASE to 1, 2 or 3 (then redeploy)
 // and anyone opening newworldfoolproductions.com/ is sent to that phase's tape.
-// Leave it empty (or "off") to turn the takeover off.
+// Leave it empty (or "off") to turn the takeover off. Or schedule it: set
+// ARG_PHASE_1_AT (etc.) to a date-time and it switches on at that moment.
 //
 // The tape pages' "Go to homepage" button links to /?home, which sets a cookie
 // so that browser can use the normal site for the rest of the session.
@@ -10,7 +11,7 @@
 // It also hides tape pages for phases you haven't reached yet (they 404), so
 // tape 2 and 3 can't be found or solved early from the public repo.
 
-import { tapes, parseArgPhase, isTapeOpen } from "../../src/data/arg.ts";
+import { tapes, currentArgPhase, isTapeOpen } from "../../src/data/arg.ts";
 
 declare const Netlify: { env: { get(name: string): string | undefined } };
 
@@ -18,7 +19,7 @@ const BYPASS_COOKIE = "nwf_home";
 
 export default async (req: Request, context: { cookies: { get(name: string): string | undefined } }) => {
   const url = new URL(req.url);
-  const phase = parseArgPhase(Netlify.env.get("ARG_PHASE"));
+  const phase = currentArgPhase((name) => Netlify.env.get(name));
 
   const tapePage = /^\/footage\/([^/]+)/.exec(url.pathname);
   if (tapePage) {
