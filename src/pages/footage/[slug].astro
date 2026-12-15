@@ -43,6 +43,7 @@ const marking = "TOP SECRET // ORCON // NOFORN";
     data-tape={tapeNo}
     data-email={ARG_NOTIFY_EMAIL}
     data-length={ARG_PASSWORD_LENGTH}
+    data-required={tape.requiredSolves && tape.requiredSolves > 1 ? tape.requiredSolves : undefined}
   >
     <!-- Surveillance artifacts over the whole viewport -->
     <canvas class="static" id="static" aria-hidden="true"></canvas>
@@ -98,6 +99,7 @@ const marking = "TOP SECRET // ORCON // NOFORN";
           />
         </div>
         <p class="status" id="status" role="status" aria-live="polite">Establishing connection…</p>
+        <p class="consensus" id="consensus" hidden></p>
         <button type="submit" class="submit" id="enter">Submit</button>
       </form>
 
@@ -176,6 +178,11 @@ const marking = "TOP SECRET // ORCON // NOFORN";
     now: number;
     firstSolve?: boolean;
     youtube?: string;
+    // Community lock (tapes that need several different visitors to enter the code)
+    verified?: boolean;
+    confirmations?: number;
+    required?: number;
+    youConfirmed?: boolean;
   }
 
   const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T;
@@ -191,6 +198,7 @@ const marking = "TOP SECRET // ORCON // NOFORN";
   const cellsWrap = $("cells");
   const cells = Array.from(cellsWrap.querySelectorAll<HTMLElement>(".cell"));
   const status = $("status");
+  const consensus = $("consensus");
   const enter = $<HTMLButtonElement>("enter");
   const fileStatus = $("file-status");
   const solvedPanel = $("solved");
@@ -366,6 +374,7 @@ const marking = "TOP SECRET // ORCON // NOFORN";
     if (revealed) return;
     revealed = true;
     clearInterval(poller);
+    consensus.hidden = true;
     input.disabled = true;
 
     // Burst of snow over everything. Longer and louder when it's the visitor's own solve.
@@ -458,6 +467,12 @@ const marking = "TOP SECRET // ORCON // NOFORN";
       return reveal(result.data, true);
     }
 
+    if (result?.res.ok && result.data?.verified) {
+      busy = false;
+      hiss(0.5, 0.06);
+      return showConsensus(result.data);
+    }
+
     if (result?.res.status === 401) {
       attempts++;
       setMode("wrong");
@@ -500,12 +515,31 @@ const marking = "TOP SECRET // ORCON // NOFORN";
     link.hidden = false;
   }
 
+  /** Community lock: shared "n / 10 agents" count, and this visitor's own verified state. */
+  function showConsensus(state: State): boolean {
+    if (!state.required) return false;
+    const n = state.confirmations ?? 0;
+    consensus.textContent = `Agents verified: ${pad(n)} / ${pad(state.required)}`;
+    consensus.hidden = false;
+    if (!state.youConfirmed && !state.verified) return false;
+    // This visitor's code was accepted; the tape waits for the others.
+    input.disabled = true;
+    enter.disabled = true;
+    room.dataset.verified = "true";
+    setMode("locked");
+    setStatic(0.05);
+    const left = state.required - n;
+    status.textContent = `Code accepted — awaiting ${left} more agent${left === 1 ? "" : "s"}`;
+    return true;
+  }
+
   async function refresh(): Promise<void> {
     try {
       const { res, data } = await request();
       if (!res.ok || !data) return offline("No connection");
       showRelocation(data);
       if (data.solved) return reveal(data, false);
+      if (showConsensus(data)) return;
       if (room.dataset.state === "boot" || room.dataset.state === "offline") {
         setMode("locked");
         setStatic(0.07);
@@ -521,7 +555,7 @@ const marking = "TOP SECRET // ORCON // NOFORN";
   // While unsolved, check occasionally so the page flips live if someone else solves it.
   const poller = window.setInterval(() => {
     if (!busy && !revealed && document.visibilityState === "visible") refresh();
-  }, 20_000);
+  }, room.dataset.required ? 8_000 : 20_000);
 
   setStatic(0.6);
   render("");
@@ -1247,6 +1281,18 @@ const marking = "TOP SECRET // ORCON // NOFORN";
     opacity: 0;
     font-size: 16px; /* prevents iOS zoom-on-focus */
     cursor: text;
+  }
+
+  .consensus {
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--bone);
+  }
+
+  [data-verified="true"] .status {
+    color: var(--green);
   }
 
   .status {

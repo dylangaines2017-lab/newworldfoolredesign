@@ -38,6 +38,8 @@ export interface Tape {
   number: number;
   /** Netlify environment variable holding this tape's password. */
   passwordEnv: string;
+  /** If set, the tape is solved only after this many different visitors (by IP) enter the code. */
+  requiredSolves?: number;
 }
 
 export const archiveVideoEnv = (tapeNumber: number) => `ARG_ARCHIVE_VIDEO_TAPE_${tapeNumber}`;
@@ -53,6 +55,8 @@ export const tapes: Tape[] = [
     slug: "gez3vt",
     number: 2,
     passwordEnv: "ARG_PASSWORD_TAPE_2",
+    // Community lock: only counts as solved once this many different IPs enter the code.
+    requiredSolves: 10,
   },
   {
     slug: "u8zryg",

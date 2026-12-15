@@ -6,7 +6,7 @@
 // The first correct guess records the solve time in Netlify Blobs; every
 // visitor after that sees the same password and the same 24h countdown.
 
-import { timingSafeEqual } from "node:crypto";
+import { timingSafeEqual, createHmac } from "node:crypto";
 import { getStore } from "@netlify/blobs";
 import { tapes, ARG_TIMER_MS, normalizeArgPassword, filmUrlEnv, isTapeOpen, currentArgPhase } from "../../src/data/arg";
 import { publishYoutubeVideo } from "../lib/youtube.mjs";
@@ -46,7 +46,15 @@ function sameText(a: string, b: string) {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-export default async (req: Request, context: { params: Record<string, string> }) => {
+/**
+ * The visitor's IP. The site sits behind Cloudflare, so Netlify only sees
+ * Cloudflare's address — the real one is in cf-connecting-ip.
+ */
+function clientIp(req: Request, context: { ip?: string }) {
+  return req.headers.get("cf-connecting-ip") || req.headers.get("x-nf-client-connection-ip") || context.ip || "";
+}
+
+export default async (req: Request, context: { params: Record<string, string>; ip?: string }) => {
   const tape = tapes.find((t) => t.slug === context.params.slug);
   // Tapes for phases you haven't reached yet don't exist as far as visitors can tell.
   const phase = currentArgPhase((name) => process.env[name]);
@@ -75,11 +83,28 @@ export default async (req: Request, context: { params: Record<string, string> })
             now: Date.now(),
             ...extra,
           }
-        : { solved: false, relocatedTo, now: Date.now() },
+        : { solved: false, relocatedTo, now: Date.now(), ...extra },
     );
 
+  // Community lock: count distinct visitors who entered the right code. IPs are
+  // stored only as a keyed one-way hash (keyed with the tape's secret), never raw.
+  const required = tape.requiredSolves ?? 1;
+  const confirmPrefix = `confirmations/${tape.slug}/`;
+  const ip = clientIp(req, context);
+  const visitor = ip ? createHmac("sha256", secret).update(ip).digest("hex").slice(0, 32) : "";
+  async function progress() {
+    if (required <= 1) return {};
+    const { blobs } = await store.list({ prefix: confirmPrefix });
+    return {
+      confirmations: Math.min(blobs.length, required),
+      required,
+      youConfirmed: Boolean(visitor) && blobs.some((b) => b.key === confirmPrefix + visitor),
+    };
+  }
+
   if (req.method === "GET") {
-    return respond(await store.get(tape.slug, { type: "json" }));
+    const record = await store.get(tape.slug, { type: "json" });
+    return respond(record, record ? {} : await progress());
   }
 
   if (req.method !== "POST") return json({ error: "method_not_allowed" }, 405);
@@ -92,6 +117,18 @@ export default async (req: Request, context: { params: Record<string, string> })
     // Malformed body counts as a wrong guess.
   }
   if (!sameText(guess, password)) return json({ solved: false, error: "wrong" }, 401);
+
+  if (required > 1) {
+    const existing = await store.get(tape.slug, { type: "json" });
+    if (existing) return respond(existing, { firstSolve: false });
+    if (!visitor) return json({ error: "no_ip" }, 400);
+    await store.setJSON(confirmPrefix + visitor, { at: Date.now() }, { onlyIfNew: true });
+    const p = await progress();
+    if ((p.confirmations ?? 0) < required) {
+      return json({ solved: false, verified: true, ...p, relocatedTo, now: Date.now() });
+    }
+    // That was the last confirmation needed — fall through and record the solve.
+  }
 
   // onlyIfNew makes "first solve" atomic: exactly one request ever gets modified=true.
   const record: SolveRecord = { solvedAt: Date.now() };
