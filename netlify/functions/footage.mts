@@ -32,6 +32,8 @@ async function publishOnFinalSolve(): Promise<string> {
 
 interface SolveRecord {
   solvedAt: number;
+  /** Optional custom countdown end (e.g. a tape cleared by hand with a shorter timer). */
+  endsAt?: number;
 }
 
 const json = (body: unknown, status = 200) =>
@@ -76,7 +78,7 @@ export default async (req: Request, context: { params: Record<string, string>; i
             solved: true,
             password,
             solvedAt: record.solvedAt,
-            endsAt: record.solvedAt + ARG_TIMER_MS,
+            endsAt: record.endsAt ?? record.solvedAt + ARG_TIMER_MS,
             // From a Netlify variable, and only sent once solved — never in the repo or page source.
             revealEmbedUrl: process.env[filmUrlEnv(tape.number)] || null,
             relocatedTo,

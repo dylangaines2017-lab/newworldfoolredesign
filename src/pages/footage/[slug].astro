@@ -21,6 +21,8 @@ const archiveVideoUrl = process.env[archiveEnv] || "";
 // The video's file name, matching the case number on its title card: NJ-0506-006-001, -002, -003.
 const videoName = `${caseNo}-006-${String(tape.number).padStart(3, "0")}`;
 const marking = "TOP SECRET // ORCON // NOFORN";
+// Earlier tapes: their codes are shown here once solved (the last tape needs them).
+const priorTapes = tapes.filter((t) => t.number < tape.number);
 ---
 
 <Layout
@@ -78,6 +80,20 @@ const marking = "TOP SECRET // ORCON // NOFORN";
         <p class="line">CASE NO. {caseNo}</p>
         <p class="line">STATUS: <span class="file-status" id="file-status">SEALED</span></p>
       </header>
+
+      {priorTapes.length > 0 && (
+        <section class="prior" id="prior" hidden aria-label="Recovered authorization codes">
+          <p class="prior-label">Recovered authorization codes</p>
+          <ul>
+            {priorTapes.map((t) => (
+              <li data-prior={t.slug}>
+                <span class="prior-tape">Tape {String(t.number).padStart(2, "0")}</span>
+                <span class="prior-code">————</span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <form class="lock" id="lock" autocomplete="off" novalidate>
         <label for="code" class="lock-label">Enter authorization code</label>
@@ -551,6 +567,29 @@ const marking = "TOP SECRET // ORCON // NOFORN";
       offline("No connection");
     }
   }
+
+  // Codes from earlier tapes (the last tape needs them).
+  async function loadPriorCodes(): Promise<void> {
+    const box = document.getElementById("prior");
+    if (!box) return;
+    let any = false;
+    await Promise.all(
+      Array.from(box.querySelectorAll<HTMLElement>("[data-prior]")).map(async (li) => {
+        try {
+          const res = await fetch(`/api/footage/${li.dataset.prior}`, { cache: "no-store" });
+          const data = await res.json();
+          if (data?.solved && data.password) {
+            li.querySelector(".prior-code")!.textContent = data.password;
+            any = true;
+          }
+        } catch {
+          // leave the placeholder
+        }
+      }),
+    );
+    box.hidden = !any;
+  }
+  loadPriorCodes();
 
   // While unsolved, check occasionally so the page flips live if someone else solves it.
   const poller = window.setInterval(() => {
@@ -1293,6 +1332,40 @@ const marking = "TOP SECRET // ORCON // NOFORN";
 
   [data-verified="true"] .status {
     color: var(--green);
+  }
+
+  .prior {
+    margin: 0 0 1.6rem;
+    padding: 0.8rem 1.1rem;
+    max-width: 26rem;
+    border: 1px dashed rgba(232, 226, 212, 0.3);
+    font-family: "JetBrains Mono", monospace;
+    font-size: 0.78rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--dim);
+  }
+  .prior-label {
+    margin: 0 0 0.5rem;
+    font-size: 0.68rem;
+  }
+  .prior ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  .prior li {
+    display: flex;
+    justify-content: space-between;
+    gap: 1.5rem;
+    padding: 0.15rem 0;
+  }
+  .prior-code {
+    color: var(--bone);
+    letter-spacing: 0.3em;
+  }
+  [data-state="solved"] .prior {
+    display: none;
   }
 
   .status {
